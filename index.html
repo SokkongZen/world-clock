@@ -3,43 +3,37 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sci-Fi World Clock</title>
+    <title>HOME SCHOOL SERVICE - World Clock</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    
     <script>
         tailwind.config = {
             darkMode: 'class',
             theme: {
                 extend: {
                     fontFamily: {
-                        sans: ['Rajdhani', 'sans-serif'],
-                        mono: ['Share Tech Mono', 'monospace'],
+                        sans: ['Inter', 'sans-serif'],
+                        'rajdhani': ['Rajdhani', 'sans-serif'],
+                        'share-tech': ['Share Tech Mono', 'monospace'],
                     },
                     colors: {
-                        appBg: '#030508',
-                        panelBg: 'rgba(10, 15, 25, 0.8)',
+                        appBg: '#050a0f', // Deep dark blue-black
+                        panelBg: '#0a1118',
                     }
                 }
             }
         }
     </script>
-    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <style>
         body {
-            background-color: #030508;
+            background-color: #050a0f;
             color: #FFFFFF;
             -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
-            /* Sci-Fi Grid Background */
-            background-image: 
-                linear-gradient(rgba(0, 255, 255, 0.03) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(0, 255, 255, 0.03) 1px, transparent 1px);
-            background-size: 40px 40px;
-            background-position: center center;
         }
         
+        /* Custom Scrollbar for horizontal scrolling on mobile */
         .horizontal-scroll {
             overflow-x: auto;
             overflow-y: hidden;
@@ -50,192 +44,136 @@
             display: none;
         }
 
-        /* Sci-Fi Card Base - Redesigned */
+        /* Glassmorphism Card Base Styles */
         .time-card {
-            min-width: 380px;
+            width: 380px;
             height: 240px;
-            backdrop-filter: blur(12px);
+            flex-shrink: 0;
             position: relative;
-            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 20px;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s ease;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            cursor: default;
         }
         
         .time-card:hover {
-            transform: translateY(-5px);
+            transform: translateY(-8px);
         }
 
-        /* Scanline Animation */
-        .scanline {
-            position: absolute;
-            top: -100%;
-            left: 0;
-            width: 100%;
-            height: 20px;
-            opacity: 0.5;
-            animation: scan 3s linear infinite;
-            pointer-events: none;
-        }
-
-        @keyframes scan {
-            0% { top: -20%; opacity: 0; }
-            10% { opacity: 0.5; }
-            90% { opacity: 0.5; }
-            100% { top: 120%; opacity: 0; }
-        }
-
+        /* Editing Mode Overlays */
         .delete-overlay {
             position: absolute;
             top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(0, 0, 0, 0.8);
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: inherit;
             display: flex;
             align-items: center;
             justify-content: center;
             opacity: 0;
             pointer-events: none;
-            transition: opacity 0.2s ease;
+            transition: opacity 0.3s ease;
             backdrop-filter: blur(4px);
-            z-index: 10;
+            z-index: 20;
         }
 
         .is-editing .delete-overlay {
             opacity: 1;
             pointer-events: auto;
         }
-
         .is-editing .time-card {
             transform: scale(0.95);
-            border-color: #ef4444 !important;
-            box-shadow: 0 0 25px rgba(239, 68, 68, 0.4) !important;
         }
 
-        /* Cyberpunk Button Hover */
-        .btn-cyber {
-            position: relative;
-            overflow: hidden;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            transition: all 0.3s ease;
-        }
-        .btn-cyber:hover {
-            box-shadow: 0 0 15px rgba(0, 255, 255, 0.5);
-            border-color: rgba(0, 255, 255, 0.8);
-            color: #00ffff;
-        }
-
+        /* Custom Input Styling */
         input[type="datetime-local"]::-webkit-calendar-picker-indicator {
             filter: invert(1) sepia(1) saturate(5) hue-rotate(175deg);
             cursor: pointer;
         }
+
+        /* Pulsing Dot Animation */
+        @keyframes pulse-glow {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.8); }
+        }
     </style>
 </head>
+<body class="min-h-screen flex flex-col p-4 md:p-8 relative overflow-x-hidden">
 
-<body class="min-h-screen flex flex-col p-4 md:p-8 relative z-0">
+    <!-- Background Canvas for Science Formulas -->
+    <canvas id="mathBgCanvas" class="fixed inset-0 w-full h-full -z-10 pointer-events-none opacity-40"></canvas>
     
-    <!-- Background Canvas for Math/Science Formulas -->
-    <canvas id="bgCanvas" class="fixed inset-0 w-full h-full -z-10 pointer-events-none opacity-40"></canvas>
-
     <!-- Ambient Top Glow -->
-    <div class="absolute top-0 left-1/2 -translate-x-1/2 w-3/4 h-32 bg-cyan-900/20 blur-[100px] pointer-events-none"></div>
+    <div class="absolute top-0 left-1/2 -translate-x-1/2 w-3/4 h-64 bg-cyan-900/20 blur-[120px] pointer-events-none -z-10"></div>
 
-    <div class="w-full max-w-7xl mx-auto flex flex-col min-h-[90vh] relative z-10">
+    <div class="w-full max-w-screen-2xl mx-auto flex flex-col min-h-[90vh] relative z-10">
         
-        <!-- Tech Header -->
-        <div class="flex flex-col md:flex-row justify-between items-center mb-10 pt-4 px-2 border-b border-white/10 pb-4">
-            <div class="flex items-center gap-4 w-full md:w-auto justify-between md:justify-start mb-4 md:mb-0">
-                <button id="editBtn" class="btn-cyber text-gray-300 text-sm tracking-[0.2em] uppercase bg-black/50 px-6 py-2">
-                    [ Edit ]
-                </button>
-            </div>
-            
+        <!-- Header -->
+        <div class="flex justify-between items-center mb-8 pt-4 px-2 md:px-6">
+            <button id="editBtn" class="text-cyan-400 font-rajdhani text-lg font-bold tracking-widest uppercase hover:text-cyan-200 transition-colors bg-cyan-950/40 border border-cyan-800/50 px-6 py-2.5 rounded-sm hover:bg-cyan-900/50 hover:shadow-[0_0_15px_rgba(0,255,255,0.2)]">
+                [ Edit ]
+            </button>
             <div class="text-center">
-                <h1 class="text-3xl font-bold tracking-[0.3em] uppercase text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500 drop-shadow-[0_0_10px_rgba(0,255,255,0.5)]">
+                <h1 class="text-3xl md:text-4xl font-bold tracking-widest font-rajdhani text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500 drop-shadow-[0_0_10px_rgba(0,255,255,0.3)] uppercase">
                     Home School Service
                 </h1>
-                <div class="text-[0.65rem] tracking-[0.4em] text-cyan-500/70 uppercase mt-1 font-mono">Global Time Network</div>
+                <p class="text-xs text-cyan-600/80 font-share-tech tracking-[0.3em] mt-1">Global Temporal Tracker</p>
             </div>
-
-            <div class="flex items-center gap-4 w-full md:w-auto justify-between md:justify-end mt-4 md:mt-0">
-                <button id="showAddPanelBtn" class="btn-cyber text-cyan-400 bg-cyan-900/20 w-12 h-12 flex items-center justify-center text-xl shadow-[0_0_10px_rgba(0,255,255,0.2)]">
-                    <i class="fa-solid fa-plus"></i>
-                </button>
-            </div>
+            <button id="showAddPanelBtn" class="text-cyan-400 text-xl hover:text-cyan-200 transition-colors bg-cyan-950/40 border border-cyan-800/50 w-12 h-12 rounded-sm flex items-center justify-center hover:bg-cyan-900/50 hover:shadow-[0_0_15px_rgba(0,255,255,0.2)]">
+                <i class="fa-solid fa-plus"></i>
+            </button>
         </div>
 
-        <div id="controlPanel" class="hidden bg-panelBg p-6 mb-10 border border-cyan-500/30 shadow-[0_0_30px_rgba(0,255,255,0.1)] mx-2 backdrop-blur-md relative overflow-hidden">
-            <!-- HUD Decorative lines -->
-            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-cyan-500 to-transparent opacity-50"></div>
-            <div class="absolute bottom-0 right-0 w-1/2 h-[1px] bg-cyan-500/50"></div>
-            <div class="absolute top-0 right-0 w-[1px] h-1/2 bg-cyan-500/50"></div>
-
-            <div class="mb-6">
-                <label class="block text-xs tracking-[0.2em] font-mono text-cyan-400 mb-3 uppercase flex items-center gap-2">
-                    <i class="fa-solid fa-crosshairs text-[0.6rem]"></i> Initialize Target Coordinate
-                </label>
-                <div class="flex gap-3">
-                    <select id="timezoneSelect" class="flex-1 bg-black/60 text-cyan-100 px-4 py-3 border border-cyan-800 focus:border-cyan-400 outline-none font-mono text-sm uppercase tracking-wider transition-colors">
-                        <!-- Options populated by JS -->
-                    </select>
-                    <button id="addTzBtn" class="bg-cyan-500/20 text-cyan-400 border border-cyan-500 hover:bg-cyan-500 hover:text-black px-8 py-3 font-bold uppercase tracking-widest transition-all shadow-[0_0_15px_rgba(0,255,255,0.3)]">
-                        Engage
-                    </button>
+        <!-- Control Panel (Hidden by default) -->
+        <div id="controlPanel" class="hidden bg-panelBg/80 backdrop-blur-xl rounded-xl p-6 mb-8 border border-cyan-900/50 shadow-[0_0_30px_rgba(0,255,255,0.05)] mx-2 md:mx-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- Add Location -->
+                <div>
+                    <label class="block text-xs font-bold text-cyan-600 tracking-widest uppercase mb-3 font-rajdhani">Initialize New Node</label>
+                    <div class="flex gap-3">
+                        <select id="timezoneSelect" class="flex-1 bg-gray-900/80 text-cyan-50 px-4 py-3 border border-cyan-900 focus:border-cyan-500 outline-none font-share-tech text-sm rounded-sm">
+                            <!-- Options populated by JS -->
+                        </select>
+                        <button id="addTzBtn" class="bg-cyan-600/20 text-cyan-400 border border-cyan-500/50 hover:bg-cyan-600/40 hover:shadow-[0_0_15px_rgba(0,255,255,0.3)] px-6 py-3 font-rajdhani font-bold tracking-wider uppercase transition-all rounded-sm">
+                            Deploy
+                        </button>
+                    </div>
                 </div>
-            </div>
 
-            <div class="pt-6 border-t border-cyan-900/50">
-                <label class="block text-xs tracking-[0.2em] font-mono text-cyan-400 mb-3 uppercase flex items-center gap-2">
-                    <i class="fa-solid fa-satellite-dish text-[0.6rem]"></i> Temporal Override (Base Time)
-                </label>
-                <div class="flex gap-3 flex-col sm:flex-row items-start sm:items-center">
-                    <input type="datetime-local" id="baseTimeInput" class="flex-1 bg-black/60 text-cyan-100 px-4 py-3 border border-cyan-800 focus:border-cyan-400 outline-none w-full font-mono text-sm">
-                    <button id="resetLiveBtn" class="bg-black text-gray-300 border border-gray-700 hover:border-cyan-500 hover:text-cyan-400 px-6 py-3 uppercase text-xs tracking-[0.1em] transition-all whitespace-nowrap">
-                        <i class="fa-solid fa-rotate-right mr-2"></i> Sync to Live
-                    </button>
-                </div>
-                <div class="mt-4 text-xs font-mono tracking-widest uppercase">
-                    <span id="liveStatusBadge" class="text-cyan-400 flex items-center drop-shadow-[0_0_5px_rgba(0,255,255,0.8)]">
-                        <i class="fa-solid fa-circle-dot animate-pulse mr-2"></i> System: Live Time Active
-                    </span>
+                <!-- Base Time Converter -->
+                <div>
+                    <label class="block text-xs font-bold text-cyan-600 tracking-widest uppercase mb-3 font-rajdhani">Temporal Override (Converter)</label>
+                    <div class="flex gap-3 flex-col sm:flex-row items-start sm:items-center">
+                        <input type="datetime-local" id="baseTimeInput" class="flex-1 bg-gray-900/80 text-cyan-50 px-4 py-3 border border-cyan-900 focus:border-cyan-500 outline-none w-full font-share-tech text-sm rounded-sm">
+                        <button id="resetLiveBtn" class="bg-gray-800 text-gray-400 border border-gray-700 hover:text-white hover:border-gray-500 px-6 py-3 font-rajdhani font-bold tracking-wider uppercase transition-all whitespace-nowrap rounded-sm">
+                            <i class="fa-solid fa-rotate-right mr-2 text-xs"></i> Sync Live
+                        </button>
+                    </div>
+                    <div class="mt-4 text-xs font-share-tech tracking-wider">
+                        <span id="liveStatusBadge" class="text-cyan-400 flex items-center drop-shadow-[0_0_5px_rgba(0,255,255,0.5)]">
+                            <i class="fa-solid fa-satellite-dish animate-pulse mr-2"></i> SYNCED TO REAL-TIME
+                        </span>
+                    </div>
                 </div>
             </div>
         </div>
 
         <!-- Clock List -->
-        <div id="timezoneList" class="flex flex-row md:flex-wrap gap-6 md:gap-8 horizontal-scroll pb-10 pt-4 px-2 items-start md:justify-center">
-            <!-- Cards will be generated here -->
+        <!-- Adjusted layout to center items horizontally on larger screens while maintaining scroll on mobile -->
+        <div id="timezoneList" class="flex flex-row md:flex-wrap gap-8 horizontal-scroll pb-12 pt-4 px-4 items-start md:justify-center">
+            <!-- Cards will be generated here dynamically -->
         </div>
 
-    </div>
-
-    <!-- AI Intel Modal -->
-    <div id="aiModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-4">
-        <div class="bg-appBg border border-cyan-500 shadow-[0_0_40px_rgba(0,255,255,0.3)] max-w-lg w-full p-6 relative overflow-hidden">
-            <div class="scanline bg-gradient-to-b from-cyan-500/0 via-cyan-500/30 to-cyan-500/0"></div>
-            <button onclick="closeAIModal()" class="absolute top-4 right-4 text-cyan-700 hover:text-cyan-400 transition-colors">
-                <i class="fa-solid fa-xmark text-2xl"></i>
-            </button>
-            <h2 class="text-cyan-400 font-mono tracking-widest uppercase mb-4 text-sm flex items-center">
-                <i class="fa-solid fa-satellite-dish mr-2 animate-pulse"></i> Neural Link Intel
-            </h2>
-            <div id="aiContent" class="font-mono text-cyan-100/90 leading-relaxed min-h-[100px] text-sm">
-                <!-- AI text goes here -->
-            </div>
-        </div>
     </div>
 
     <!-- Custom Toast Notification -->
-    <div id="toast" class="fixed top-10 left-1/2 -translate-x-1/2 bg-black/90 text-cyan-400 px-6 py-4 border border-cyan-500 shadow-[0_0_20px_rgba(0,255,255,0.4)] transform transition-all duration-300 -translate-y-20 opacity-0 z-50 flex items-center font-mono text-sm tracking-wider uppercase font-bold backdrop-blur-md">
-        <i class="fa-solid fa-triangle-exclamation mr-3 animate-pulse"></i>
-        <span id="toastMsg">Notification</span>
+    <div id="toast" class="fixed top-8 left-1/2 -translate-x-1/2 bg-cyan-950 border border-cyan-500 text-cyan-50 px-6 py-3 rounded-sm shadow-[0_0_20px_rgba(0,255,255,0.2)] transform transition-all duration-300 -translate-y-24 opacity-0 z-[100] flex items-center font-share-tech">
+        <i class="fa-solid fa-terminal text-cyan-400 mr-3"></i>
+        <span id="toastMsg" class="font-medium text-sm tracking-wider">Notification</span>
     </div>
 
     <script>
-        // Sci-Fi Theme Configurations
-        const techThemes = [
-            { border: 'border-cyan-500', text: 'text-cyan-400', bg: 'bg-cyan-400', shadow: 'shadow-[0_0_15px_rgba(6,182,212,0.3)]', glow: 'text-cyan-400 drop-shadow-[0_0_12px_rgba(6,182,212,0.6)]', scan: 'from-cyan-500/0 via-cyan-500/30 to-cyan-500/0' },
-            { border: 'border-fuchsia-500', text: 'text-fuchsia-400', bg: 'bg-fuchsia-400', shadow: 'shadow-[0_0_15px_rgba(217,70,239,0.3)]', glow: 'text-fuchsia-400 drop-shadow-[0_0_12px_rgba(217,70,239,0.6)]', scan: 'from-fuchsia-500/0 via-fuchsia-500/30 to-fuchsia-500/0' },
-            { border: 'border-emerald-500', text: 'text-emerald-400', bg: 'bg-emerald-400', shadow: 'shadow-[0_0_15px_rgba(16,185,129,0.3)]', glow: 'text-emerald-400 drop-shadow-[0_0_12px_rgba(16,185,129,0.6)]', scan: 'from-emerald-500/0 via-emerald-500/30 to-emerald-500/0' },
-            { border: 'border-amber-500', text: 'text-amber-400', bg: 'bg-amber-400', shadow: 'shadow-[0_0_15px_rgba(245,158,11,0.3)]', glow: 'text-amber-400 drop-shadow-[0_0_12px_rgba(245,158,11,0.6)]', scan: 'from-amber-500/0 via-amber-500/30 to-amber-500/0' },
-            { border: 'border-indigo-500', text: 'text-indigo-400', bg: 'bg-indigo-400', shadow: 'shadow-[0_0_15px_rgba(99,102,241,0.3)]', glow: 'text-indigo-400 drop-shadow-[0_0_12px_rgba(99,102,241,0.6)]', scan: 'from-indigo-500/0 via-indigo-500/30 to-indigo-500/0' }
-        ];
-
+        // Core Data Structure
         const availableTimezones = [
             { id: 'phnom_penh', tz: 'Asia/Phnom_Penh', name: 'Phnom Penh' },
             { id: 'new_york', tz: 'America/New_York', name: 'New York' },
@@ -268,6 +206,7 @@
         
         const localTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
+        // DOM Elements
         const tzSelect = document.getElementById('timezoneSelect');
         const addTzBtn = document.getElementById('addTzBtn');
         const tzListContainer = document.getElementById('timezoneList');
@@ -281,11 +220,11 @@
         const controlPanel = document.getElementById('controlPanel');
 
         function showToast(message) {
-            toastMsg.textContent = message;
-            toastEl.classList.remove('-translate-y-20', 'opacity-0');
+            toastMsg.textContent = `> ${message}`;
+            toastEl.classList.remove('-translate-y-24', 'opacity-0');
             clearTimeout(toastTimeout);
             toastTimeout = setTimeout(() => {
-                toastEl.classList.add('-translate-y-20', 'opacity-0');
+                toastEl.classList.add('-translate-y-24', 'opacity-0');
             }, 3000);
         }
 
@@ -294,7 +233,7 @@
             sorted.forEach(tz => {
                 const option = document.createElement('option');
                 option.value = tz.id; 
-                option.textContent = `[ ${tz.name.toUpperCase()} ]`;
+                option.textContent = `${tz.name} (${tz.tz})`;
                 tzSelect.appendChild(option);
             });
         }
@@ -321,91 +260,103 @@
                 const tzData = availableTimezones.find(t => t.id === tzId);
                 if (!tzData) return;
 
+                // Time Formatting
                 const timeString = baseDate.toLocaleTimeString('en-US', {
                     timeZone: tzData.tz,
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    second: '2-digit',
+                    hour: '2-digit', minute: '2-digit', second: '2-digit',
                     hour12: true
                 });
                 
-                let [timeParts, ampm] = timeString.split(' ');
-                let [hours, minutes, seconds] = timeParts.split(':');
+                let [timeStr, ampm] = timeString.split(' ');
+                let [hours, mins, secs] = timeStr.split(':');
+                ampm = ampm.toUpperCase();
 
+                // Date Formatting
                 const dateStr = baseDate.toLocaleDateString('en-US', { 
                     timeZone: tzData.tz, 
-                    year: 'numeric',
-                    month: '2-digit', 
-                    day: '2-digit' 
+                    weekday: 'short', month: 'short', day: '2-digit', year: 'numeric'
                 }).toUpperCase();
 
+                // Offset Formatting
                 const localOffset = getUTCOffsetMinutes(baseDate, localTz);
                 const targetOffset = getUTCOffsetMinutes(baseDate, tzData.tz);
                 let diffHours = (targetOffset - localOffset) / 60;
                 
-                let diffString = diffHours === 0 ? "SYNCED" : (diffHours > 0 ? `+${diffHours}H` : `${diffHours}H`);
+                let diffString = "";
+                if (diffHours === 0) {
+                    diffString = "LOCAL ORIGIN";
+                } else {
+                    diffString = diffHours > 0 ? `OFFSET +${diffHours}H` : `OFFSET ${diffHours}H`;
+                }
 
-                // Apply Cyberpunk styling based on index
-                const theme = techThemes[index % techThemes.length];
+                // Determine Glassmorphism Card Color Theme based on index
+                const styleIndex = index % 5;
+                const colors = [
+                    { border: 'border-cyan-500/30', bg: 'bg-cyan-900/10', glow: 'shadow-[0_0_20px_rgba(0,255,255,0.15)]', text: 'text-cyan-400', dot: 'bg-cyan-400', dotGlow: 'shadow-[0_0_8px_rgba(0,255,255,0.8)]', bar: 'bg-cyan-500' },
+                    { border: 'border-fuchsia-500/30', bg: 'bg-fuchsia-900/10', glow: 'shadow-[0_0_20px_rgba(217,70,239,0.15)]', text: 'text-fuchsia-400', dot: 'bg-fuchsia-400', dotGlow: 'shadow-[0_0_8px_rgba(217,70,239,0.8)]', bar: 'bg-fuchsia-500' },
+                    { border: 'border-emerald-500/30', bg: 'bg-emerald-900/10', glow: 'shadow-[0_0_20px_rgba(16,185,129,0.15)]', text: 'text-emerald-400', dot: 'bg-emerald-400', dotGlow: 'shadow-[0_0_8px_rgba(16,185,129,0.8)]', bar: 'bg-emerald-500' },
+                    { border: 'border-amber-500/30', bg: 'bg-amber-900/10', glow: 'shadow-[0_0_20px_rgba(245,158,11,0.15)]', text: 'text-amber-400', dot: 'bg-amber-400', dotGlow: 'shadow-[0_0_8px_rgba(245,158,11,0.8)]', bar: 'bg-amber-500' },
+                    { border: 'border-violet-500/30', bg: 'bg-violet-900/10', glow: 'shadow-[0_0_20px_rgba(139,92,246,0.15)]', text: 'text-violet-400', dot: 'bg-violet-400', dotGlow: 'shadow-[0_0_8px_rgba(139,92,246,0.8)]', bar: 'bg-violet-500' }
+                ][styleIndex];
 
+                // Create Card
                 const card = document.createElement('div');
-                card.className = `time-card border-t-[3px] border-l-[3px] border-white/5 ${theme.border} bg-gradient-to-br from-gray-900/90 to-black/95 rounded-2xl overflow-hidden p-0 flex flex-col relative shrink-0 ${theme.shadow} hover:shadow-2xl`;
+                card.className = `time-card ${colors.border} ${colors.bg} ${colors.glow} border`;
                 
                 card.innerHTML = `
-                    <!-- Inner Grid Texture -->
-                    <div class="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:15px_15px] pointer-events-none opacity-50"></div>
-                    
-                    <!-- Scanline effect -->
-                    <div class="scanline bg-gradient-to-b ${theme.scan}"></div>
+                    <!-- Glass Background -->
+                    <div class="absolute inset-0 bg-black/40 backdrop-blur-md rounded-[20px]"></div>
                     
                     <div class="relative z-10 flex flex-col h-full p-6 justify-between">
                         
                         <!-- Header / Location Data -->
-                        <div class="flex justify-between items-start w-full">
-                            <div class="flex items-center space-x-3">
-                                <div class="w-3 h-3 rounded-full ${theme.bg} animate-pulse shadow-[0_0_10px_currentColor]"></div>
-                                <div class="text-[0.7rem] font-mono tracking-[0.25em] text-gray-400 uppercase">Sys.Loc //</div>
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h2 class="text-4xl font-semibold text-white tracking-wide font-rajdhani drop-shadow-md">${tzData.name}</h2>
+                                <p class="text-sm ${colors.text} font-mono mt-1 opacity-80 uppercase tracking-widest flex items-center gap-2">
+                                    <span class="w-2 h-2 rounded-full ${colors.dot} ${colors.dotGlow} animate-[pulse-glow_2s_ease-in-out_infinite]"></span>
+                                    SYS_ACTIVE
+                                </p>
                             </div>
-                            <div class="bg-black/60 border border-white/10 px-3 py-1 rounded-md text-[0.75rem] font-mono text-gray-300 tracking-wider shadow-inner">
-                                OFFSET [ ${diffString} ]
+                            <div class="text-right">
+                                <p class="text-sm font-mono text-gray-400">${diffString}</p>
+                                <p class="text-[0.65rem] text-gray-500 font-mono mt-1 uppercase tracking-widest">${tzData.tz.split('/')[0]}</p>
                             </div>
                         </div>
 
-                        <!-- City Name -->
-                        <div class="mt-2 font-bold text-4xl tracking-widest uppercase truncate ${theme.glow}">
-                            ${tzData.name}
-                        </div>
-                        
-                        <!-- Main Time -->
-                        <div class="flex items-end space-x-3 mt-auto mb-3">
-                            <div class="text-[4.5rem] font-mono font-bold tracking-tighter leading-none ${theme.glow} drop-shadow-xl">
-                                ${hours}:${minutes}
-                            </div>
-                            <div class="flex flex-col justify-end pb-2">
-                                <span class="text-[1.2rem] font-mono font-bold ${theme.text} tracking-widest leading-none mb-2">${seconds}</span>
-                                <span class="text-[0.85rem] font-mono text-gray-400 tracking-widest leading-none">${ampm}</span>
+                        <!-- Main Time Display (Enlarged) -->
+                        <div class="flex flex-col items-center justify-center flex-1 my-2">
+                            <div class="flex items-baseline justify-center w-full">
+                                <span class="text-[4.5rem] font-bold text-white font-share-tech tracking-tight leading-none drop-shadow-[0_0_15px_rgba(255,255,255,0.3)]">
+                                    ${hours}:${mins}
+                                </span>
+                                <div class="flex flex-col items-start ml-3">
+                                    <span class="text-xl text-gray-300 font-share-tech leading-none mb-1 opacity-80">${secs}</span>
+                                    <span class="text-3xl ${colors.text} font-rajdhani font-medium leading-none">${ampm}</span>
+                                </div>
                             </div>
                         </div>
-                        
-                        <!-- Footer / Tech Visuals -->
-                        <div class="flex justify-between items-end w-full border-t border-white/10 pt-4">
-                            <div class="text-[0.8rem] font-mono tracking-[0.15em] text-gray-500 uppercase flex items-center">
-                                <i class="fa-solid fa-satellite-dish mr-2 opacity-50 text-[0.7rem]"></i>
-                                SYS.DATE <span class="text-gray-300 ml-2 font-bold">${dateStr.replace(/\//g, '.')}</span>
+
+                        <!-- Footer / Date & Data Bars -->
+                        <div class="flex justify-between items-end">
+                            <div class="text-sm uppercase tracking-[0.2em] font-medium text-gray-300 font-rajdhani">
+                                ${dateStr}
                             </div>
-                            <!-- Data Indicator Bars -->
-                            <div class="flex gap-1.5 items-end h-4">
-                                <div class="w-2 h-full ${theme.bg} opacity-90 shadow-[0_0_5px_currentColor]"></div>
-                                <div class="w-2 h-2/3 ${theme.bg} opacity-50"></div>
-                                <div class="w-2 h-1/3 ${theme.bg} opacity-20"></div>
+                            
+                            <!-- Decorative Data Bars -->
+                            <div class="flex gap-1 items-end h-4 opacity-50">
+                                <div class="w-1.5 ${colors.bar} h-full"></div>
+                                <div class="w-1.5 ${colors.bar} h-2/3"></div>
+                                <div class="w-1.5 ${colors.bar} h-3/4"></div>
+                                <div class="w-1.5 ${colors.bar} h-1/2"></div>
                             </div>
                         </div>
                     </div>
 
                     <!-- Delete Overlay -->
-                    <div class="delete-overlay rounded-2xl backdrop-blur-md">
-                        <button onclick="removeTimezone('${tzId}')" class="text-red-500 border border-red-500/50 bg-red-500/10 hover:bg-red-500 hover:text-black rounded-full w-14 h-14 flex items-center justify-center transition-all shadow-[0_0_20px_rgba(239,68,68,0.4)]">
-                            <i class="fa-solid fa-trash-can text-xl"></i>
+                    <div class="delete-overlay rounded-[20px]">
+                        <button onclick="removeTimezone('${tzId}')" class="bg-red-500/80 hover:bg-red-500 text-white border border-red-400 rounded-full w-16 h-16 flex items-center justify-center shadow-[0_0_20px_rgba(239,68,68,0.5)] transition-transform transform hover:scale-110">
+                            <i class="fa-solid fa-trash-can text-2xl"></i>
                         </button>
                     </div>
                 `;
@@ -424,9 +375,9 @@
             if (!selectedTimezones.includes(tzId)) {
                 selectedTimezones.push(tzId);
                 renderCards();
-                showToast(`DATA LINK ESTABLISHED: ${availableTimezones.find(t=>t.id===tzId).name}`);
+                showToast(`NODE INITIATED: ${availableTimezones.find(t=>t.id===tzId).name.toUpperCase()}`);
             } else {
-                showToast("ERROR: LOCATION ALREADY IN SYNC");
+                showToast("ERR: NODE ALREADY ACTIVE");
             }
         }
 
@@ -444,8 +395,12 @@
                          baseTimeInput.value = formatForDateTimeLocal(baseDate);
                     }
                     renderCards();
+                } else {
+                    // Even if custom time, we want the seconds to tick virtually if desired.
+                    // For now, custom time is frozen. Re-render just in case layout needs refresh, but not strictly needed.
+                    // renderCards(); 
                 }
-            }, 1000); // Updates every second now to show sci-fi seconds ticking
+            }, 1000);
         }
 
         addTzBtn.addEventListener('click', addTimezone);
@@ -454,9 +409,10 @@
             if (e.target.value) {
                 isLive = false;
                 baseDate = new Date(e.target.value);
-                liveStatusBadge.innerHTML = `<i class="fa-solid fa-pause text-amber-500 mr-2"></i> System: Simulation Mode (Paused)`;
-                liveStatusBadge.className = "text-amber-500 font-mono flex items-center drop-shadow-[0_0_5px_rgba(245,158,11,0.8)]";
+                liveStatusBadge.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-500 mr-2"></i> TEMPORAL OVERRIDE ENGAGED`;
+                liveStatusBadge.className = "text-amber-500 flex items-center drop-shadow-[0_0_5px_rgba(245,158,11,0.5)]";
                 renderCards();
+                showToast("TEMPORAL OVERRIDE ACCEPTED");
             }
         });
 
@@ -464,10 +420,10 @@
             isLive = true;
             baseDate = new Date();
             baseTimeInput.value = formatForDateTimeLocal(baseDate);
-            liveStatusBadge.innerHTML = `<i class="fa-solid fa-circle-dot animate-pulse mr-2"></i> System: Live Time Active`;
-            liveStatusBadge.className = "text-cyan-400 font-mono flex items-center drop-shadow-[0_0_5px_rgba(0,255,255,0.8)]";
+            liveStatusBadge.innerHTML = `<i class="fa-solid fa-satellite-dish animate-pulse mr-2"></i> SYNCED TO REAL-TIME`;
+            liveStatusBadge.className = "text-cyan-400 flex items-center drop-shadow-[0_0_5px_rgba(0,255,255,0.5)]";
             renderCards();
-            showToast("RESYNCING TO GLOBAL TIMELINE...");
+            showToast("RESYNCED TO LIVE DATA");
         });
 
         editBtn.addEventListener('click', () => {
@@ -475,11 +431,13 @@
             editBtn.textContent = isEditing ? "[ DONE ]" : "[ EDIT ]";
             
             if(isEditing) {
-                editBtn.classList.add("text-red-400", "border-red-500/50");
-                editBtn.classList.remove("text-gray-300");
+                editBtn.classList.replace("text-cyan-400", "text-red-400");
+                editBtn.classList.replace("border-cyan-800/50", "border-red-800/50");
+                editBtn.classList.replace("bg-cyan-950/40", "bg-red-950/40");
             } else {
-                editBtn.classList.remove("text-red-400", "border-red-500/50");
-                editBtn.classList.add("text-gray-300");
+                editBtn.classList.replace("text-red-400", "text-cyan-400");
+                editBtn.classList.replace("border-red-800/50", "border-cyan-800/50");
+                editBtn.classList.replace("bg-red-950/40", "bg-cyan-950/40");
             }
             renderCards();
         });
@@ -491,50 +449,51 @@
             }
         });
 
-        const canvas = document.getElementById('bgCanvas');
-        const ctx = canvas.getContext('2d');
-        let width, height;
-        let particles = [];
+        const bgCanvas = document.getElementById('mathBgCanvas');
+        const ctx = bgCanvas.getContext('2d');
+        let canvasWidth, canvasHeight;
+        let mathParticles = [];
 
+        // Science and Math Formulas
         const formulas = [
             "E = mc²", "F = ma", "a² + b² = c²", "H₂O", "CO₂", "O₂",
             "∫ e^x dx = e^x + C", "∇ × E = -∂B/∂t", "PV = nRT", "λ = h/p",
             "F = G(m₁m₂)/r²", "ΔxΔp ≥ ℏ/2", "i² = -1", "e^(iπ) + 1 = 0",
-            "pH = -log[H⁺]", "C₆H₁₂O₆", "sin²θ + cos²θ = 1", "V = IR"
+            "pH = -log[H⁺]", "C₆H₁₂O₆", "c = 299,792,458 m/s", "F = k(q₁q₂)/r²"
         ];
 
         function initCanvas() {
-            width = canvas.width = window.innerWidth;
-            height = canvas.height = window.innerHeight;
-            particles = [];
-            // Generate number of particles based on screen size
-            const numParticles = Math.floor((width * height) / 25000); 
+            canvasWidth = bgCanvas.width = window.innerWidth;
+            canvasHeight = bgCanvas.height = window.innerHeight;
+            mathParticles = [];
+            // Calculate number of particles based on screen size
+            const numParticles = Math.floor((canvasWidth * canvasHeight) / 30000); 
             
             for (let i = 0; i < numParticles; i++) {
-                particles.push({
+                mathParticles.push({
                     text: formulas[Math.floor(Math.random() * formulas.length)],
-                    x: Math.random() * width,
-                    y: Math.random() * height,
-                    size: Math.random() * 12 + 10, // Size between 10px and 22px
-                    speedX: (Math.random() - 0.5) * 0.3,
-                    speedY: (Math.random() - 0.5) * 0.3 - 0.2, // Drift slowly upwards
-                    opacity: Math.random() * 0.4 + 0.1 // Opacity between 0.1 and 0.5
+                    x: Math.random() * canvasWidth,
+                    y: Math.random() * canvasHeight,
+                    size: Math.random() * 12 + 10, // 10px to 22px
+                    speedX: (Math.random() - 0.5) * 0.4,
+                    speedY: (Math.random() - 0.5) * 0.4 - 0.2, // Drift generally upwards
+                    opacity: Math.random() * 0.3 + 0.1 // 0.1 to 0.4 opacity
                 });
             }
         }
 
         function animateBg() {
-            ctx.clearRect(0, 0, width, height);
+            ctx.clearRect(0, 0, canvasWidth, canvasHeight);
             
-            particles.forEach(p => {
+            mathParticles.forEach(p => {
                 p.x += p.speedX;
                 p.y += p.speedY;
 
-                // Wrap around the screen continuously
-                if (p.x > width + 50) p.x = -50;
-                if (p.x < -50) p.x = width + 50;
-                if (p.y > height + 50) p.y = -50;
-                if (p.y < -50) p.y = height + 50;
+                // Screen wrapping logic
+                if (p.x > canvasWidth + 100) p.x = -100;
+                if (p.x < -100) p.x = canvasWidth + 100;
+                if (p.y > canvasHeight + 50) p.y = -50;
+                if (p.y < -50) p.y = canvasHeight + 50;
 
                 ctx.fillStyle = `rgba(0, 255, 255, ${p.opacity})`;
                 ctx.font = `${p.size}px 'Share Tech Mono', monospace`;
@@ -552,7 +511,7 @@
             renderCards();
             startClock();
             
-            // Initialize Background Animation
+            // Initialize Canvas Background
             initCanvas();
             animateBg();
         }
