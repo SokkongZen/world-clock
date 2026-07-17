@@ -37,7 +37,7 @@
         .time-card {
             width: 100%;
             max-width: 380px;
-            height: 220px;
+            height: 180px;
             position: relative;
             border-radius: 20px;
             transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s ease;
@@ -105,32 +105,32 @@
     <div class="w-full max-w-screen-2xl mx-auto flex flex-col min-h-[90vh] relative z-10">
         
         <!-- Header -->
-        <div class="flex justify-between items-center mb-8 pt-4 px-2 md:px-6">
-            <button id="editBtn" class="text-cyan-400 font-rajdhani text-sm md:text-lg font-bold tracking-widest uppercase hover:text-cyan-200 transition-colors bg-cyan-950/40 border border-cyan-800/50 px-4 md:px-6 py-2 md:py-2.5 rounded-sm hover:bg-cyan-900/50 hover:shadow-[0_0_15px_rgba(0,255,255,0.2)]">
-                [ Edit ]
+        <div class="flex justify-between items-center mb-6 md:mb-8 pt-4 px-2 md:px-6">
+            <button id="editBtn" class="text-cyan-400 font-rajdhani text-xs md:text-lg font-bold tracking-widest uppercase hover:text-cyan-200 transition-colors bg-cyan-950/40 border border-cyan-800/50 px-3 md:px-6 py-1.5 md:py-2.5 rounded-sm hover:bg-cyan-900/50 hover:shadow-[0_0_15px_rgba(0,255,255,0.2)] shrink-0">
+                <i class="fa-solid fa-pen-to-square"></i>
             </button>
-            <div class="text-center px-2">
-                <h1 class="text-2xl sm:text-3xl md:text-4xl font-bold tracking-widest font-rajdhani text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500 drop-shadow-[0_0_10px_rgba(0,255,255,0.3)] uppercase">
+            <div class="text-center px-2 min-w-0">
+                <h1 class="text-lg sm:text-2xl md:text-4xl font-bold tracking-widest font-rajdhani text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500 drop-shadow-[0_0_10px_rgba(0,255,255,0.3)] uppercase truncate">
                     Home School Service
                 </h1>
-                <p class="text-[0.65rem] sm:text-xs text-cyan-600/80 font-share-tech tracking-[0.2em] sm:tracking-[0.3em] mt-1">Global Temporal Tracker</p>
+                <p class="text-[0.55rem] sm:text-[0.65rem] md:text-xs text-cyan-600/80 font-share-tech tracking-[0.1em] sm:tracking-[0.3em] mt-1 truncate">Global Temporal Tracker</p>
             </div>
-            <button id="showAddPanelBtn" class="text-cyan-400 text-lg md:text-xl hover:text-cyan-200 transition-colors bg-cyan-950/40 border border-cyan-800/50 w-10 h-10 md:w-12 md:h-12 rounded-sm flex items-center justify-center hover:bg-cyan-900/50 hover:shadow-[0_0_15px_rgba(0,255,255,0.2)]">
+            <button id="showAddPanelBtn" class="text-cyan-400 text-sm md:text-xl hover:text-cyan-200 transition-colors bg-cyan-950/40 border border-cyan-800/50 w-8 h-8 md:w-12 md:h-12 rounded-sm flex items-center justify-center hover:bg-cyan-900/50 hover:shadow-[0_0_15px_rgba(0,255,255,0.2)] shrink-0">
                 <i class="fa-solid fa-plus"></i>
             </button>
         </div>
 
         <!-- Control Panel (Hidden by default) -->
-        <div id="controlPanel" class="hidden bg-panelBg/80 backdrop-blur-xl rounded-xl p-6 mb-8 border border-cyan-900/50 shadow-[0_0_30px_rgba(0,255,255,0.05)] mx-2 md:mx-6">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div id="controlPanel" class="hidden bg-panelBg/80 backdrop-blur-xl rounded-xl p-4 md:p-6 mb-8 border border-cyan-900/50 shadow-[0_0_30px_rgba(0,255,255,0.05)] mx-2 md:mx-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
                 <!-- Add Location -->
                 <div>
-                    <label class="block text-xs font-bold text-cyan-600 tracking-widest uppercase mb-3 font-rajdhani">Initialize New Node</label>
-                    <div class="flex gap-3">
-                        <select id="timezoneSelect" class="flex-1 bg-gray-900/80 text-cyan-50 px-4 py-3 border border-cyan-900 focus:border-cyan-500 outline-none font-share-tech text-sm rounded-sm">
+                    <label class="block text-[0.65rem] md:text-xs font-bold text-cyan-600 tracking-widest uppercase mb-3 font-rajdhani">Initialize New Node</label>
+                    <div class="flex gap-3 flex-col sm:flex-row">
+                        <select id="timezoneSelect" class="flex-1 w-full bg-gray-900/80 text-cyan-50 px-4 py-3 border border-cyan-900 focus:border-cyan-500 outline-none font-share-tech text-sm rounded-sm">
                             <!-- Options populated by JS -->
                         </select>
-                        <button id="addTzBtn" class="bg-cyan-600/20 text-cyan-400 border border-cyan-500/50 hover:bg-cyan-600/40 hover:shadow-[0_0_15px_rgba(0,255,255,0.3)] px-6 py-3 font-rajdhani font-bold tracking-wider uppercase transition-all rounded-sm">
+                        <button id="addTzBtn" class="w-full sm:w-auto bg-cyan-600/20 text-cyan-400 border border-cyan-500/50 hover:bg-cyan-600/40 hover:shadow-[0_0_15px_rgba(0,255,255,0.3)] px-6 py-3 font-rajdhani font-bold tracking-wider uppercase transition-all rounded-sm">
                             Deploy
                         </button>
                     </div>
@@ -138,14 +138,14 @@
 
                 <!-- Base Time Converter -->
                 <div>
-                    <label class="block text-xs font-bold text-cyan-600 tracking-widest uppercase mb-3 font-rajdhani">Temporal Override (Converter)</label>
+                    <label class="block text-[0.65rem] md:text-xs font-bold text-cyan-600 tracking-widest uppercase mb-3 font-rajdhani">Temporal Override (Converter)</label>
                     <div class="flex gap-3 flex-col sm:flex-row items-start sm:items-center">
                         <input type="datetime-local" id="baseTimeInput" class="flex-1 bg-gray-900/80 text-cyan-50 px-4 py-3 border border-cyan-900 focus:border-cyan-500 outline-none w-full font-share-tech text-sm rounded-sm">
-                        <button id="resetLiveBtn" class="bg-gray-800 text-gray-400 border border-gray-700 hover:text-white hover:border-gray-500 px-6 py-3 font-rajdhani font-bold tracking-wider uppercase transition-all whitespace-nowrap rounded-sm">
+                        <button id="resetLiveBtn" class="w-full sm:w-auto bg-gray-800 text-gray-400 border border-gray-700 hover:text-white hover:border-gray-500 px-6 py-3 font-rajdhani font-bold tracking-wider uppercase transition-all whitespace-nowrap rounded-sm">
                             <i class="fa-solid fa-rotate-right mr-2 text-xs"></i> Sync Live
                         </button>
                     </div>
-                    <div class="mt-4 text-xs font-share-tech tracking-wider">
+                    <div class="mt-4 text-[0.65rem] md:text-xs font-share-tech tracking-wider">
                         <span id="liveStatusBadge" class="text-cyan-400 flex items-center drop-shadow-[0_0_5px_rgba(0,255,255,0.5)]">
                             <i class="fa-solid fa-satellite-dish animate-pulse mr-2"></i> SYNCED TO REAL-TIME
                         </span>
@@ -303,44 +303,44 @@
                     <!-- Glass Background -->
                     <div class="absolute inset-0 bg-black/40 backdrop-blur-md rounded-[20px]"></div>
                     
-                    <div class="relative z-10 flex flex-col h-full p-5 md:p-6 justify-between">
+                    <div class="relative z-10 flex flex-col h-full p-4 md:p-6 justify-between">
                         
                         <!-- Header / Location Data -->
                         <div class="flex justify-between items-start">
-                            <div class="w-2/3">
-                                <h2 class="text-2xl sm:text-3xl md:text-4xl font-semibold text-white tracking-wide font-rajdhani drop-shadow-md truncate">${tzData.name}</h2>
-                                <p class="text-xs md:text-sm ${colors.text} font-mono mt-1 opacity-80 uppercase tracking-widest flex items-center gap-1.5 md:gap-2">
+                            <div class="w-2/3 pr-2">
+                                <h2 class="text-xl sm:text-2xl md:text-4xl font-semibold text-white tracking-wide font-rajdhani drop-shadow-md truncate">${tzData.name}</h2>
+                                <p class="text-[0.55rem] sm:text-[0.65rem] md:text-sm ${colors.text} font-mono mt-1 opacity-80 uppercase tracking-widest flex items-center gap-1.5 md:gap-2">
                                     <span class="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full ${colors.dot} ${colors.dotGlow} animate-[pulse-glow_2s_ease-in-out_infinite]"></span>
                                     SYS_ACTIVE
                                 </p>
                             </div>
                             <div class="text-right w-1/3">
-                                <p class="text-[0.65rem] sm:text-xs md:text-sm font-mono text-gray-400 truncate">${diffString}</p>
-                                <p class="text-[0.55rem] md:text-[0.65rem] text-gray-500 font-mono mt-1 uppercase tracking-widest truncate">${tzData.tz.split('/')[0]}</p>
+                                <p class="text-[0.55rem] sm:text-xs md:text-sm font-mono text-gray-400 truncate">${diffString}</p>
+                                <p class="text-[0.45rem] md:text-[0.65rem] text-gray-500 font-mono mt-1 uppercase tracking-widest truncate">${tzData.tz.split('/')[0]}</p>
                             </div>
                         </div>
 
                         <!-- Main Time Display (Enlarged) -->
-                        <div class="flex flex-col items-center justify-center flex-1 my-2">
+                        <div class="flex flex-col items-center justify-center flex-1 my-1 md:my-2">
                             <div class="flex items-baseline justify-center w-full">
-                                <span class="text-[3.5rem] sm:text-[4rem] md:text-[4.5rem] font-bold text-white font-share-tech tracking-tight leading-none drop-shadow-[0_0_15px_rgba(255,255,255,0.3)]">
+                                <span class="text-[3rem] sm:text-5xl md:text-[4.5rem] font-bold text-white font-share-tech tracking-tight leading-none drop-shadow-[0_0_15px_rgba(255,255,255,0.3)]">
                                     ${hours}:${mins}
                                 </span>
                                 <div class="flex flex-col items-start ml-2 md:ml-3">
-                                    <span class="text-lg md:text-xl text-gray-300 font-share-tech leading-none mb-1 opacity-80">${secs}</span>
-                                    <span class="text-xl md:text-3xl ${colors.text} font-rajdhani font-medium leading-none">${ampm}</span>
+                                    <span class="text-sm md:text-xl text-gray-300 font-share-tech leading-none mb-0.5 md:mb-1 opacity-80">${secs}</span>
+                                    <span class="text-base md:text-3xl ${colors.text} font-rajdhani font-medium leading-none">${ampm}</span>
                                 </div>
                             </div>
                         </div>
 
                         <!-- Footer / Date & Data Bars -->
                         <div class="flex justify-between items-end">
-                            <div class="text-[0.65rem] md:text-sm uppercase tracking-[0.1em] md:tracking-[0.2em] font-medium text-gray-300 font-rajdhani truncate">
+                            <div class="text-[0.55rem] md:text-sm uppercase tracking-[0.1em] md:tracking-[0.2em] font-medium text-gray-300 font-rajdhani truncate">
                                 ${dateStr}
                             </div>
                             
                             <!-- Decorative Data Bars -->
-                            <div class="flex gap-1 items-end h-3 md:h-4 opacity-50 shrink-0 ml-2">
+                            <div class="flex gap-0.5 md:gap-1 items-end h-2 md:h-4 opacity-50 shrink-0 ml-2">
                                 <div class="w-1 md:w-1.5 ${colors.bar} h-full"></div>
                                 <div class="w-1 md:w-1.5 ${colors.bar} h-2/3"></div>
                                 <div class="w-1 md:w-1.5 ${colors.bar} h-3/4"></div>
@@ -424,7 +424,7 @@
 
         editBtn.addEventListener('click', () => {
             isEditing = !isEditing;
-            editBtn.textContent = isEditing ? "[ DONE ]" : "[ EDIT ]";
+            editBtn.innerHTML = isEditing ? '<i class="fa-solid fa-check"></i>' : '<i class="fa-solid fa-pen-to-square"></i>';
             
             if(isEditing) {
                 editBtn.classList.replace("text-cyan-400", "text-red-400");
