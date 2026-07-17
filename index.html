@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern World Clock</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+                    },
+                    colors: {
+                        appBg: '#050505',
+                        panelBg: '#111111',
+                        accent: '#ffffff'
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background-color: #000000;
+            color: #FFFFFF;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        
+        /* Custom Scrollbar for horizontal scrolling */
+        .horizontal-scroll {
+            overflow-x: auto;
+            overflow-y: hidden;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none; /* Firefox */
+        }
+        .horizontal-scroll::-webkit-scrollbar {
+            display: none; /* Chrome, Safari, Edge */
+        }
+
+        .time-card {
+            min-width: 300px;
+            height: 160px;
+            transition: transform 0.3s ease, filter 0.3s ease;
+            position: relative;
+        }
+        
+        @media (min-width: 768px) {
+            .time-card {
+                min-width: 320px;
+                flex: 1 1 auto;
+            }
+        }
+
+        .delete-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: inherit;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+            backdrop-filter: blur(2px);
+            z-index: 10;
+        }
+
+        .is-editing .delete-overlay {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .is-editing .time-card {
+            transform: scale(0.95);
+        }
+
+        /* Sleek datetime input styling for dark mode */
+        input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col p-4 md:p-8">
+
+    <div class="w-full max-w-7xl mx-auto flex flex-col min-h-[90vh]">
+        
+        <!-- Header -->
+        <div class="flex justify-between items-center mb-8 pt-4 px-2">
+            <button id="editBtn" class="text-white text-lg font-medium hover:text-gray-400 transition-colors bg-gray-900 px-4 py-2 rounded-full">Edit</button>
+            <h1 class="text-2xl font-semibold tracking-wide">World Clock</h1>
+            <button id="showAddPanelBtn" class="text-white text-xl font-light hover:text-gray-400 transition-colors bg-gray-900 w-10 h-10 rounded-full flex items-center justify-center">
+                <i class="fa-solid fa-plus"></i>
+            </button>
+        </div>
+
+        <!-- Control Panel (Hidden by default) -->
+        <div id="controlPanel" class="hidden bg-panelBg rounded-3xl p-6 mb-8 border border-gray-800 shadow-2xl mx-2">
+            
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-gray-400 mb-2">Add New Location</label>
+                <div class="flex gap-3">
+                    <select id="timezoneSelect" class="flex-1 bg-[#1a1a1a] text-white px-4 py-3 rounded-2xl border border-gray-700 focus:border-white outline-none font-medium">
+                        <!-- Options populated by JS -->
+                    </select>
+                    <button id="addTzBtn" class="bg-white text-black px-6 py-3 rounded-2xl font-bold hover:bg-gray-200 transition shadow-lg">Add</button>
+                </div>
+            </div>
+
+            <div class="pt-6 border-t border-gray-800">
+                <label class="block text-sm font-medium text-gray-400 mb-2">Time Converter (Base Time)</label>
+                <div class="flex gap-3 flex-col sm:flex-row items-start sm:items-center">
+                    <input type="datetime-local" id="baseTimeInput" class="flex-1 bg-[#1a1a1a] text-white px-4 py-3 rounded-2xl border border-gray-700 focus:border-white outline-none w-full font-medium">
+                    <button id="resetLiveBtn" class="bg-gray-800 hover:bg-gray-700 text-white px-6 py-3 rounded-2xl text-sm font-bold transition whitespace-nowrap border border-gray-700 shadow-lg">
+                        <i class="fa-solid fa-rotate-right mr-2"></i> Live Time
+                    </button>
+                </div>
+                <div class="mt-3 text-sm">
+                    <span id="liveStatusBadge" class="text-emerald-400 font-medium flex items-center"><i class="fa-solid fa-circle-play mr-2"></i> Currently viewing Live Time</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Clock List (Horizontal Flex/Grid) -->
+        <!-- Used flex-row and overflow-x-auto for horizontal scroll on mobile, flex-wrap on large screens -->
+        <div id="timezoneList" class="flex flex-row md:flex-wrap gap-4 md:gap-6 horizontal-scroll pb-10 pt-2 px-2 items-start content-start">
+            <!-- Cards will be generated here -->
+        </div>
+
+    </div>
+
+    <!-- Custom Toast Notification -->
+    <div id="toast" class="fixed top-10 left-1/2 -translate-x-1/2 bg-gray-900 text-white px-6 py-3 rounded-full shadow-2xl border border-gray-700 transform transition-all duration-300 -translate-y-20 opacity-0 z-50 flex items-center">
+        <i class="fa-solid fa-bell text-white mr-3"></i>
+        <span id="toastMsg" class="font-medium text-sm">Notification</span>
+    </div>
+
+    <script>
+        // Data Structure with custom colors matching the requested theme
+        const themeColors = [
+            'bg-[#211540]', // Dark Purple
+            'bg-[#291A54]', // Purple
+            'bg-[#302065]', // Lighter Purple
+            'bg-[#355C8A]', // Muted Blue
+            'bg-[#51B08E]'  // Muted Green/Teal
+        ];
+
+        const availableTimezones = [
+            { id: 'phnom_penh', tz: 'Asia/Phnom_Penh', name: 'Phnom Penh' },
+            { id: 'new_york', tz: 'America/New_York', name: 'New York' },
+            { id: 'los_angeles', tz: 'America/Los_Angeles', name: 'Los Angeles' },
+            { id: 'melbourne', tz: 'Australia/Melbourne', name: 'Melbourne' },
+            { id: 'paris', tz: 'Europe/Paris', name: 'Paris' },
+            { id: 'boston', tz: 'America/New_York', name: 'Boston' },
+            { id: 'chongqing', tz: 'Asia/Shanghai', name: 'Chongqing' },
+            { id: 'beijing', tz: 'Asia/Shanghai', name: 'Beijing' },
+            { id: 'shanghai', tz: 'Asia/Shanghai', name: 'Shanghai' },
+            { id: 'tokyo', tz: 'Asia/Tokyo', name: 'Tokyo' },
+            { id: 'seoul', tz: 'Asia/Seoul', name: 'Seoul' },
+            { id: 'singapore', tz: 'Asia/Singapore', name: 'Singapore' },
+            { id: 'new_delhi', tz: 'Asia/Kolkata', name: 'New Delhi' },
+            { id: 'dubai', tz: 'Asia/Dubai', name: 'Dubai' },
+            { id: 'london', tz: 'Europe/London', name: 'London' },
+            { id: 'berlin', tz: 'Europe/Berlin', name: 'Berlin' }
+        ];
+
+        let selectedTimezones = [
+            'phnom_penh',
+            'new_york',
+            'los_angeles',
+            'melbourne',
+            'paris',
+            'boston',
+            'chongqing',
+            'beijing',
+            'shanghai'
+        ];
+
+        let isLive = true;
+        let baseDate = new Date();
+        let clockInterval;
+        let toastTimeout;
+        let isEditing = false;
+        
+        const localTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+        const tzSelect = document.getElementById('timezoneSelect');
+        const addTzBtn = document.getElementById('addTzBtn');
+        const tzListContainer = document.getElementById('timezoneList');
+        const baseTimeInput = document.getElementById('baseTimeInput');
+        const resetLiveBtn = document.getElementById('resetLiveBtn');
+        const liveStatusBadge = document.getElementById('liveStatusBadge');
+        const toastEl = document.getElementById('toast');
+        const toastMsg = document.getElementById('toastMsg');
+        const editBtn = document.getElementById('editBtn');
+        const showAddPanelBtn = document.getElementById('showAddPanelBtn');
+        const controlPanel = document.getElementById('controlPanel');
+
+        function showToast(message) {
+            toastMsg.textContent = message;
+            toastEl.classList.remove('-translate-y-20', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toastEl.classList.add('-translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        function populateSelect() {
+            const sorted = [...availableTimezones].sort((a, b) => a.name.localeCompare(b.name));
+            sorted.forEach(tz => {
+                const option = document.createElement('option');
+                option.value = tz.id; 
+                option.textContent = `${tz.name}`;
+                tzSelect.appendChild(option);
+            });
+        }
+
+        function formatForDateTimeLocal(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            return `${year}-${month}-${day}T${hours}:${minutes}`;
+        }
+
+        function getUTCOffsetMinutes(date, timeZone) {
+            const tzDateString = date.toLocaleString('en-US', { timeZone: timeZone });
+            const utcDateString = date.toLocaleString('en-US', { timeZone: 'UTC' });
+            return Math.round((new Date(tzDateString) - new Date(utcDateString)) / 60000);
+        }
+
+        function renderCards() {
+            tzListContainer.innerHTML = ''; 
+
+            selectedTimezones.forEach((tzId, index) => {
+                const tzData = availableTimezones.find(t => t.id === tzId);
+                if (!tzData) return;
+
+                // 1. Time Formatting (e.g., "10:59" and "pm")
+                const timeString = baseDate.toLocaleTimeString('en-US', {
+                    timeZone: tzData.tz,
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: true
+                });
+                
+                // Split 10:59 AM into parts
+                let [timeNum, ampm] = timeString.split(' ');
+                // Remove leading zero for hours (if "02:59" make it "2:59" or leave it based on theme preference, theme has "02:59")
+                // The requested theme has leading zeros! "02:59 am". toLocaleTimeString '2-digit' handles this.
+                ampm = ampm.toLowerCase();
+
+                // 2. Date Formatting (e.g., "SUNDAY, DECEMBER 24")
+                const dateStr = baseDate.toLocaleDateString('en-US', { 
+                    timeZone: tzData.tz, 
+                    weekday: 'long', 
+                    month: 'long', 
+                    day: 'numeric' 
+                }).toUpperCase();
+
+                // 3. Offset Formatting (e.g., "+2", "+10.5")
+                const localOffset = getUTCOffsetMinutes(baseDate, localTz);
+                const targetOffset = getUTCOffsetMinutes(baseDate, tzData.tz);
+                let diffHours = (targetOffset - localOffset) / 60;
+                
+                let diffString = "";
+                if (diffHours === 0) {
+                    diffString = "Local Time";
+                } else {
+                    // Show "+2" or "-5" or "+10.5"
+                    diffString = diffHours > 0 ? `+${diffHours}` : `${diffHours}`;
+                }
+
+                // 4. Determine Card Color based on index loop
+                const bgColorClass = themeColors[index % themeColors.length];
+
+                // Create Card
+                const card = document.createElement('div');
+                card.className = `time-card ${bgColorClass} rounded-[1.5rem] p-5 flex flex-col justify-between shadow-lg shrink-0`;
+                
+                card.innerHTML = `
+                    <div class="flex justify-between items-start w-full">
+                        <div class="font-semibold text-[1.35rem] tracking-tight text-white shadow-sm leading-tight">
+                            ${tzData.name}
+                        </div>
+                        <div class="flex items-baseline space-x-1">
+                            <span class="text-[2.75rem] font-bold text-white tracking-tight leading-none">${timeNum}</span>
+                            <span class="text-2xl font-light text-white/80 leading-none">${ampm}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="flex justify-between items-end w-full mt-auto">
+                        <div class="text-sm font-medium text-white/70">
+                            ${diffString}
+                        </div>
+                        <div class="text-[0.65rem] sm:text-[0.7rem] uppercase tracking-[0.15em] font-medium text-white/75 text-right">
+                            ${dateStr}
+                        </div>
+                    </div>
+
+                    <!-- Delete Overlay -->
+                    <div class="delete-overlay rounded-[1.5rem]">
+                        <button onclick="removeTimezone('${tzId}')" class="bg-red-500 hover:bg-red-600 text-white rounded-full w-14 h-14 flex items-center justify-center shadow-xl transition-transform transform hover:scale-110">
+                            <i class="fa-solid fa-trash-can text-xl"></i>
+                        </button>
+                    </div>
+                `;
+                tzListContainer.appendChild(card);
+            });
+            
+            if (isEditing) {
+                tzListContainer.classList.add('is-editing');
+            } else {
+                tzListContainer.classList.remove('is-editing');
+            }
+        }
+
+        function addTimezone() {
+            const tzId = tzSelect.value;
+            if (!selectedTimezones.includes(tzId)) {
+                selectedTimezones.push(tzId);
+                renderCards();
+                showToast(`Added ${availableTimezones.find(t=>t.id===tzId).name}`);
+            } else {
+                showToast("Location already added");
+            }
+        }
+
+        window.removeTimezone = function(tzId) {
+            selectedTimezones = selectedTimezones.filter(t => t !== tzId);
+            renderCards();
+        }
+
+        function startClock() {
+            clearInterval(clockInterval);
+            clockInterval = setInterval(() => {
+                if (isLive) {
+                    baseDate = new Date();
+                    if (!controlPanel.classList.contains('hidden')) {
+                         baseTimeInput.value = formatForDateTimeLocal(baseDate);
+                    }
+                    renderCards();
+                }
+            }, 1000);
+        }
+
+        addTzBtn.addEventListener('click', addTimezone);
+        
+        baseTimeInput.addEventListener('change', (e) => {
+            if (e.target.value) {
+                isLive = false;
+                baseDate = new Date(e.target.value);
+                liveStatusBadge.innerHTML = `<i class="fa-solid fa-pause text-orange-400 mr-2"></i> Custom Time (Paused)`;
+                liveStatusBadge.className = "text-orange-400 font-medium flex items-center";
+                renderCards();
+            }
+        });
+
+        resetLiveBtn.addEventListener('click', () => {
+            isLive = true;
+            baseDate = new Date();
+            baseTimeInput.value = formatForDateTimeLocal(baseDate);
+            liveStatusBadge.innerHTML = `<i class="fa-solid fa-circle-play mr-2"></i> Currently viewing Live Time`;
+            liveStatusBadge.className = "text-emerald-400 font-medium flex items-center";
+            renderCards();
+            showToast("Reset to Live Time");
+        });
+
+        editBtn.addEventListener('click', () => {
+            isEditing = !isEditing;
+            editBtn.textContent = isEditing ? "Done" : "Edit";
+            
+            if(isEditing) {
+                editBtn.classList.add("bg-red-500", "text-white");
+                editBtn.classList.remove("bg-gray-900");
+            } else {
+                editBtn.classList.remove("bg-red-500", "text-white");
+                editBtn.classList.add("bg-gray-900");
+            }
+            renderCards();
+        });
+
+        showAddPanelBtn.addEventListener('click', () => {
+            controlPanel.classList.toggle('hidden');
+            if (!controlPanel.classList.contains('hidden') && isLive) {
+                baseTimeInput.value = formatForDateTimeLocal(new Date());
+            }
+        });
+
+        function init() {
+            populateSelect();
+            baseTimeInput.value = formatForDateTimeLocal(baseDate);
+            renderCards();
+            startClock();
+        }
+
+        window.onload = init;
+
+    </script>
+</body>
+</html>
